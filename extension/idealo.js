@@ -202,7 +202,10 @@ async function searchIdealo(query, priority = 'high') {
   const byId = new Map();
   // Nur Links aus der echten Ergebnisliste – Idealo zeigt sonst (auch bei 0 Treffern) "Beliebte Produkte"
   // wie Switch 2 oder iPhone an, die nichts mit der Suche zu tun haben.
+  // Seit Nov. 2026 baut Idealo die Ergebnisliste mit data-testid-Attributen (result-list/result-item),
+  // die alten sr-resultList-Klassen bleiben als Rückfall drin.
   const resultLinks = doc.querySelectorAll(
+    '[data-testid="result-list"] [data-testid="result-item"] a[href*="OffersOfProduct/"], ' +
     '[class*="sr-resultList"] a[href*="OffersOfProduct/"], [class*="resultList__item"] a[href*="OffersOfProduct/"]'
   );
   resultLinks.forEach((a) => {
@@ -210,14 +213,17 @@ async function searchIdealo(query, priority = 'high') {
     const href = a.getAttribute('href');
     const id = (href.match(/OffersOfProduct\/(\d+)/) || [])[1];
     if (!id) return;
-    const box = a.closest('[class*="resultList__item"]') || a.closest('[class*="sr-resultItem"]') || a.parentElement;
+    const box = a.closest('[data-testid="result-item"]') || a.closest('[class*="resultList__item"]') ||
+                a.closest('[class*="sr-resultItem"]') || a.parentElement;
     const entry = byId.get(id) || { id, url: abs(href.split('#')[0]), title: '', price: null, offerCount: '' };
     const titleCand = clean(
+      box?.querySelector('[data-testid="product-summary-title"]')?.textContent ||
       box?.querySelector('[class*="productSummary__title"], [class*="title"], [class*="Title"], h2, h3')?.textContent ||
       a.getAttribute('title') || a.querySelector('img')?.alt || a.textContent
     );
     if (titleCand.length > entry.title.length && titleCand.length < 200) entry.title = titleCand;
-    const priceEl = box?.querySelector('[class*="detailedPriceInfo__price"], [class*="price"], [class*="Price"]');
+    const priceEl = box?.querySelector('[data-testid="detailed-price-info-price"]') ||
+                    box?.querySelector('[class*="detailedPriceInfo__price"], [class*="price"], [class*="Price"]');
     const p = parseEuro(priceEl?.textContent) ?? parseEuro(box?.textContent);
     if (p != null && (entry.price == null || p < entry.price)) entry.price = p;
     const cnt = (box?.textContent || '').match(/(\d+)\s+Angebot/);
