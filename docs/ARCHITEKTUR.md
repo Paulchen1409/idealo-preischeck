@@ -92,9 +92,6 @@ angepassten Headern). Deshalb:
    Erweiterung ist), verbindet sich per Port mit dem Worker und holt Verlaufs-URLs als same-origin-Anfrage.
 3. Klappt das nicht, folgt ein direkter Abruf mit angepassten Headern (Sitzungsregel, nur für Worker-Anfragen).
 
-Seit Dezember 2026 antwortet Idealo auch Such- und Produktseiten aus dem Worker mit 503. Seit 1.7.4 laufen
-deshalb alle Anfragen unter `/preisvergleich/` ebenfalls über diesen Rahmen; der direkte Abruf ist nur noch Rückfall.
-
 ## Prime-Check (Warenkorb)
 
 Frage: Lohnt es sich, bis zum nächsten Prime-Event zu warten? (`prime.js`, Anzeige in `cart.js`)
@@ -121,6 +118,9 @@ Frage: Lohnt es sich, bis zum nächsten Prime-Event zu warten? (`prime.js`, Anze
 - **Versionsnummer:** Wort + 1–2-stellige Zahl in den ersten Wörtern ("Ultimate 2", nicht "Kabel 2 m").
   Andere Zahl beim Kandidaten ("Ultimate 3") → kein Treffer; fehlt die Zahl ("Ultimate") → nur unsicherer Treffer.
 - Dazu wie bisher: Modellcodes und Generation ("2. Gen") müssen übereinstimmen.
+- **Suchbegriffe:** höchstens 80 Zeichen (Idealo antwortet auf sehr lange Suchen mit 503). Ein "Modell" über
+  30 Zeichen oder mit mehr als 3 Wörtern ist meist ein hineinkopierter Beschreibungstext und wird ignoriert.
+  Scheitert eine einzelne Suche, läuft die nächste trotzdem.
 
 ## Grenzen
 

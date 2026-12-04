@@ -83,9 +83,11 @@ function buildQueries(a) {
   const list = [];
   if (a.ean) list.push(a.ean);
   const brand = cleanBrand(a.brand);
-  if (brand && a.model) list.push(`${brand} ${a.model}`);
+  if (brand && a.model && a.model.length <= 30) list.push(`${brand} ${a.model}`);
   list.push(shortTitle(a));
-  return [...new Set(list.filter(Boolean))];
+  // Idealo bricht bei sehr langen Suchbegriffen mit 503 ab → höchstens 80 Zeichen, an Wortgrenze gekürzt
+  const cap = (q) => (q.length <= 80 ? q : q.slice(0, 80).replace(/\s+\S*$/, ''));
+  return [...new Set(list.filter(Boolean).map(cap))];
 }
 
 // ---------- Passt ein Idealo-Treffer zum Amazon-Produkt? ----------
@@ -373,9 +375,21 @@ async function findProduct(amazon, onQuery, priority = 'high') {
   const refText = referenceText(amazon);
   let candidates = [];
   let firstSearchUrl = null;
+  let lastError = null, searched = false;
   for (const query of buildQueries(amazon)) {
     onQuery?.(query);
-    const { direct, matches, searchUrl } = await searchIdealo(query, priority);
+    let res;
+    try {
+      res = await searchIdealo(query, priority);
+    } catch (err) {
+      // Eine einzelne kaputte Suche (z. B. 503 bei einem seltsamen Suchbegriff) soll die anderen nicht verhindern.
+      // Bremst Idealo gerade, hilft Weitersuchen nicht – dann abbrechen.
+      if (/bremst/i.test(err.message)) throw err;
+      lastError = err;
+      continue;
+    }
+    searched = true;
+    const { direct, matches, searchUrl } = res;
     firstSearchUrl ??= searchUrl;
     if (direct) return { url: direct.url, doc: direct.doc, matches: [], searchUrl };
     const scored = scoreMatches(matches, refText);
@@ -383,6 +397,7 @@ async function findProduct(amazon, onQuery, priority = 'high') {
     if (best) return { url: best.url, title: best.title, matches: scored, searchUrl };
     if (!candidates.length && scored.length) candidates = scored;
   }
+  if (!searched && lastError) throw lastError;
   return { url: null, matches: candidates, searchUrl: firstSearchUrl };
 }
 

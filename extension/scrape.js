@@ -69,7 +69,11 @@ function scrapeAmazon(doc = document, pageUrl = location.href) {
     title,
     priceText,
     brand,
-    model: (() => { const m = pick('modellnummer', 'herstellerreferenz', 'modell', 'model number', 'item model'); return isGtin(m.replace(/\s+/g, '')) ? '' : m; })(),
+    model: (() => { const m = pick('modellnummer', 'herstellerreferenz', 'modell', 'model number', 'item model'); if (isGtin(m.replace(/\s+/g, ''))) return '';
+      // Manche Händler kippen hier einen ganzen Beschreibungstext rein ("av2025-OHROPAX-ohropax good night …") –
+      // eine echte Modellnummer ist kurz.
+      if (m.length > 30 || m.split(/\s+/).length > 3) return '';
+      return m; })(),
     ean: (() => {
       // EAN steht bei Amazon.de mal als "EAN", mal als "Global Trade Identification Number" oder "UPC" –
       // und manchmal gar nicht, aber versteckt in einem anderen Feld (z. B. "Modellnummer" = 6922621507062).
