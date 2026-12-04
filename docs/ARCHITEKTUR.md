@@ -92,6 +92,9 @@ angepassten Headern). Deshalb:
    Erweiterung ist), verbindet sich per Port mit dem Worker und holt Verlaufs-URLs als same-origin-Anfrage.
 3. Klappt das nicht, folgt ein direkter Abruf mit angepassten Headern (Sitzungsregel, nur für Worker-Anfragen).
 
+Seit Dezember 2026 antwortet Idealo auch Such- und Produktseiten aus dem Worker mit 503. Seit 1.7.4 laufen
+deshalb alle Anfragen unter `/preisvergleich/` ebenfalls über diesen Rahmen; der direkte Abruf ist nur noch Rückfall.
+
 ## Prime-Check (Warenkorb)
 
 Frage: Lohnt es sich, bis zum nächsten Prime-Event zu warten? (`prime.js`, Anzeige in `cart.js`)

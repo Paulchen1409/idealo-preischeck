@@ -176,7 +176,7 @@ async function ensureOffscreen() {
     await chrome.offscreen.createDocument({
       url: 'offscreen.html',
       reasons: ['IFRAME_SCRIPTING'],
-      justification: 'Preisverlauf von idealo.de laden (der Dienst antwortet nur Anfragen von idealo.de)',
+      justification: 'Preise und Preisverlauf von idealo.de laden (Idealo antwortet nur Anfragen von idealo.de)',
     });
   } catch (err) {
     if (!/single offscreen|already/i.test(err.message)) throw err; // parallel schon angelegt → ok
@@ -203,11 +203,19 @@ async function fetchViaFrame(url) {
   });
 }
 
+// Seit Dez. 2026 antwortet Idealo auch Such- und Produktseiten aus dem Service Worker mit 503,
+// im Browser (same-origin) aber normal. Deshalb laufen alle Idealo-Anfragen zuerst über den Rahmen.
+const FRAME_URL = /^https:\/\/www\.idealo\.de\/(price-chart|preisvergleich)\//;
+
 async function doFetch(url) {
-  if (isPriceChart(url)) {
+  if (FRAME_URL.test(url)) {
     try {
       const r = await fetchViaFrame(url);
       if (!r.error) {
+        if (r.status === 429 || (r.status === 403 && !isPriceChart(url))) {
+          cooldownUntil = Math.max(cooldownUntil, Date.now() + COOLDOWN_MS[r.status]);
+          return THROTTLED;
+        }
         const response = { ok: r.ok, status: r.status, url: r.url, html: r.html, via: 'idealo-Rahmen' };
         toCache(url, response);
         return response;
